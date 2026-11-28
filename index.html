@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>選擇權二元樹評價模型 (CRR Model)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Microsoft JhengHei", "Segoe UI", Arial, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      background-color: #f4f6f9;
+      color: #222;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1f4e79;
+      color: #fff;
+      padding: 16px 24px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 22px;
+    }
+    .student-badge {
+      background: #ffd966;
+      color: #1f4e79;
+      font-weight: bold;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 16px;
+    }
+    .container {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .panel {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    .input-panel {
+      width: 300px;
+      flex-shrink: 0;
+    }
+    .output-panel {
+      flex: 1;
+      min-width: 320px;
+      overflow-x: auto;
+    }
+    .form-group {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .form-group label {
+      font-weight: 600;
+      font-size: 14px;
+      width: 120px;
+    }
+    .form-group input,
+    .form-group select {
+      width: 130px;
+      padding: 6px 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+      text-align: right;
+    }
+    .form-group select {
+      text-align: left;
+    }
+    .result-box {
+      background: #eef5fc;
+      border: 1px solid #9bc2e6;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin: 14px 0 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+    }
+    .result-value {
+      color: #1f4e79;
+      font-size: 18px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .btn-calc {
+      background-color: #4472c4;
+      color: #fff;
+    }
+    .btn-calc:hover {
+      background-color: #2f5597;
+    }
+    .btn-clear {
+      background-color: #5b9bd5;
+      color: #fff;
+    }
+    .btn-clear:hover {
+      background-color: #3a7bb8;
+    }
+    .tree-section {
+      margin-bottom: 24px;
+    }
+    .tree-section h2 {
+      font-size: 17px;
+      margin: 0 0 10px;
+      color: #1f4e79;
+      border-left: 4px solid #4472c4;
+      padding-left: 8px;
+    }
+    table {
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 100%;
+    }
+    th, td {
+      border: 1px solid #d9d9d9;
+      padding: 6px 10px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    th {
+      background-color: #e9edf4;
+      color: #333;
+      text-align: center;
+    }
+    td.empty-cell {
+      background-color: #fafafa;
+    }
+    .placeholder-text {
+      color: #888;
+      font-size: 14px;
+      padding: 12px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>選擇權二元樹評價模型 (CRR Binomial Tree)</h1>
+    <!-- 請將 XX 改為你的學號後兩碼 -->
+    <div class="student-badge">14 陳</div>
+  </div>
+
+  <div class="container">
+    <!-- 左側輸入區（對應 Excel A1:B9 與按鈕） -->
+    <div class="panel input-panel">
+      <div class="form-group">
+        <label for="spot">Spot (股價)</label>
+        <input type="number" id="spot" value="70" step="any">
+      </div>
+      <div class="form-group">
+        <label for="strike">K (執行價)</label>
+        <input type="number" id="strike" value="80" step="any">
+      </div>
+      <div class="form-group">
+        <label for="maturity">T (到期年期)</label>
+        <input type="number" id="maturity" value="1" step="any">
+      </div>
+      <div class="form-group">
+        <label for="rf">r (無風險利率)</label>
+        <input type="number" id="rf" value="0.02" step="any">
+      </div>
+      <div class="form-group">
+        <label for="vol">VoL (波動率)</label>
+        <input type="number" id="vol" value="0.2" step="any">
+      </div>
+      <div class="form-group">
+        <label for="steps">n (期數)</label>
+        <input type="number" id="steps" value="5" min="1" step="1">
+      </div>
+      <div class="form-group">
+        <label for="opType">OpType (買/賣權)</label>
+        <select id="opType">
+          <option value="C">C (買權 Call)</option>
+          <option value="P" selected>P (賣權 Put)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="exType">ExType (歐/美式)</label>
+        <select id="exType">
+          <option value="E">E (歐式 European)</option>
+          <option value="A" selected>A (美式 American)</option>
+        </select>
+      </div>
+
+      <div class="result-box">
+        <span>選擇權價值 =</span>
+        <span id="optionValue" class="result-value">-</span>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn-clear" onclick="ClearTree()">清除樹</button>
+        <button type="button" class="btn-calc" onclick="CRRTree()">計算選擇權</button>
+      </div>
+    </div>
+
+    <!-- 右側二元樹輸出區（對應 Excel 價格樹與選擇權樹） -->
+    <div class="panel output-panel">
+      <div class="tree-section">
+        <h2>價格樹 (Stock Price Tree)</h2>
+        <div id="priceTreeContainer">
+          <div class="placeholder-text">請點擊「計算選擇權」以展開股價二元樹。</div>
+        </div>
+      </div>
+
+      <div class="tree-section">
+        <h2>選擇權樹 (Option Value Tree)</h2>
+        <div id="optionTreeContainer">
+          <div class="placeholder-text">請點擊「計算選擇權」以展開選擇權價值二元樹。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 對應 VBA: Sub ClearTree()
+    function ClearTree() {
+      document.getElementById("optionValue").textContent = "-";
+      document.getElementById("priceTreeContainer").innerHTML =
+        '<div class="placeholder-text">已清除樹狀資料。</div>';
+      document.getElementById("optionTreeContainer").innerHTML =
+        '<div class="placeholder-text">已清除樹狀資料。</div>';
+    }
+
+    // 對應 VBA: Sub CRRTree()
+    function CRRTree() {
+      const Spot = parseFloat(document.getElementById("spot").value);
+      const K = parseFloat(document.getElementById("strike").value);
+      const T = parseFloat(document.getElementById("maturity").value);
+      const rf = parseFloat(document.getElementById("rf").value);
+      const vol = parseFloat(document.getElementById("vol").value);
+      const n = parseInt(document.getElementById("steps").value, 10);
+      const OpType = document.getElementById("opType").value;
+      const ExType = document.getElementById("exType").value;
+
+      if (isNaN(Spot) || isNaN(K) || isNaN(T) || isNaN(rf) || isNaN(vol) || isNaN(n) || n < 1 || T <= 0 || Spot <= 0 || vol <= 0) {
+        alert("請輸入有效的數值參數（Spot > 0, T > 0, VoL > 0, n 為正整數）。");
+        return;
+      }
+
+      const dt = T / n;
+      const u = Math.exp(vol * Math.sqrt(dt));
+      const d = 1 / u;
+      const p = (Math.exp(rf * dt) - d) / (u - d);
+
+      // 建立股價二元樹 S[t][j]，索引對齊 VBA (t = 0..n, j = 1..t+1)
+      const S = Array.from({ length: n + 1 }, () => new Array(n + 2).fill(null));
+      S[0][1] = Spot;
+
+      for (let t = 1; t <= n; t++) {
+        for (let j = 1; j <= t + 1; j++) {
+          S[t][j] = Spot * Math.pow(u, t - j + 1) * Math.pow(d, j - 1);
+        }
+      }
+
+      // 建立選擇權價值二元樹 Op[t][j]
+      const Op = Array.from({ length: n + 1 }, () => new Array(n + 2).fill(null));
+
+      // 計算到期日選擇權價值 (t = n)
+      for (let j = 1; j <= n + 1; j++) {
+        if (OpType === "C") {
+          Op[n][j] = Math.max(S[n][j] - K, 0);
+        } else {
+          Op[n][j] = Math.max(K - S[n][j], 0);
+        }
+      }
+
+      // 倒推計算各期選擇權價值 (t = n-1 down to 0)
+      const discount = Math.exp(-rf * dt);
+      for (let t = n - 1; t >= 0; t--) {
+        for (let j = 1; j <= t + 1; j++) {
+          const contValue = discount * (p * Op[t + 1][j] + (1 - p) * Op[t + 1][j + 1]);
+          if (ExType === "A") {
+            if (OpType === "C") {
+              Op[t][j] = Math.max(S[t][j] - K, contValue);
+            } else {
+              Op[t][j] = Math.max(K - S[t][j], contValue);
+            }
+          } else {
+            Op[t][j] = contValue;
+          }
+        }
+      }
+
+      // 顯示最終選擇權價值 Op(0, 1)
+      document.getElementById("optionValue").textContent = Op[0][1].toFixed(5);
+
+      // 渲染表格
+      renderTree("priceTreeContainer", S, n);
+      renderTree("optionTreeContainer", Op, n);
+    }
+
+    function renderTree(containerId, matrix, n) {
+      let html = "<table><thead><tr>";
+      for (let t = 0; t <= n; t++) {
+        html += `<th>t = ${t}</th>`;
+      }
+      html += "</tr></thead><tbody>";
+
+      for (let j = 1; j <= n + 1; j++) {
+        html += "<tr>";
+        for (let t = 0; t <= n; t++) {
+          if (j <= t + 1 && matrix[t][j] !== null) {
+            html += `<td>${matrix[t][j].toFixed(5)}</td>`;
+          } else {
+            html += `<td class="empty-cell"></td>`;
+          }
+        }
+        html += "</tr>";
+      }
+
+      html += "</tbody></table>";
+      document.getElementById(containerId).innerHTML = html;
+    }
+  </script>
+</body>
+</html>
